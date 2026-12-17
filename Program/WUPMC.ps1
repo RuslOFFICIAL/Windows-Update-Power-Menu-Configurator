@@ -97,6 +97,11 @@ if (-not (Test-Path $basePath)) {
 
 $logPath = Join-Path -Path $basePath -ChildPath "WUPMC.log"
 
+# UTC timestamp in 'YYYY.MM.DD HH:mm:ss' format.
+function Get-Timestamp {
+	(Get-Date).ToUniversalTime().ToString("yyyy.MM.dd HH:mm:ss", [System.Globalization.CultureInfo]::InvariantCulture) + " UTC"
+}
+
 function Write-Log {
 	param([string]$Message)
 	
@@ -162,18 +167,18 @@ try {
 	
 	# If it exists but is not a DWORD, delete it.
 	if ($propertyExists -and -not $isDWord) {
-		Write-Host "[$(Get-Date)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
+		Write-Host "[$(Get-Timestamp)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
 		Remove-ItemProperty -Path $regPath -Name $regName -Force
 		$propertyExists = $false
 	}
 
 	# Check if value matches target.
 	if ($propertyExists -and $isDWord -and $currentVal -eq $targetValue) {
-		Write-Host "[$(Get-Date)] Value '$regName' is already '$targetValue' (DWORD). No changes needed." -ForegroundColor Cyan
+		Write-Host "[$(Get-Timestamp)] Value '$regName' is already '$targetValue' (DWORD). No changes needed." -ForegroundColor Cyan
 		$actionTaken = "No Change (Value is $targetValue)"
 	}
  else {
-		Write-Host "[$(Get-Date)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
+		Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
 		$oldValue = if ($propertyExists) { $currentVal } else { "N/A" }
 		
 		# Create or Set as DWORD.
@@ -187,17 +192,17 @@ try {
 	}
 
 	# Log success.
-	$logEntry = "$(Get-Date) - Action: $actionTaken"
+	$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
 	Write-Log -Message $logEntry
 	Write-Host "Log written: $logEntry" -ForegroundColor Gray
 	Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 }
 catch {
-	$errorMsg = "[$(Get-Date)] CRITICAL ERROR: $($_.Exception.Message)"
+	$errorMsg = "[$(Get-Timestamp)] CRITICAL ERROR: $($_.Exception.Message)"
     
 	# Try to write error log.
 	try {
-		Write-Log -Message "$(Get-Date): $errorMsg"
+		Write-Log -Message "$(Get-Timestamp): $errorMsg"
 		Write-Host "Error log written: $errorMsg" -ForegroundColor Red
 		Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 	}

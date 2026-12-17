@@ -4,13 +4,15 @@ All notable changes to Windows-Update-Power-Menu-Configurator are listed here, n
 
 Each version's date is the date of its last commit.
 
-## [Unreleased]
+## [9.7-7.7-0] - 2026-12-17
 
 ### Added
 - `CHANGELOG.md`, `SECURITY.md` and `.gitattributes`.
+- `Get-Timestamp` function to get UTC timestamp in 'YYYY.MM.DD HH:mm:ss' format.
 
 ### Changed
 - Updated `.gitignore`.
+- CRLF to LF.
 
 ### Removed
 - Unused variables from `WUPMC.ps1` and `WUPMC-Background.ps1`.
