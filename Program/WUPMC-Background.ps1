@@ -101,6 +101,11 @@ if (-not (Test-Path $basePath)) {
 
 $logPath = Join-Path -Path $basePath -ChildPath "WUPMC.log"
 
+# UTC timestamp in 'YYYY.MM.DD HH:mm:ss' format.
+function Get-Timestamp {
+	(Get-Date).ToUniversalTime().ToString("yyyy.MM.dd HH:mm:ss", [System.Globalization.CultureInfo]::InvariantCulture) + " UTC"
+}
+
 function Write-Log {
 	param([string]$Message)
 	
@@ -233,7 +238,7 @@ while ($true) {
 		
 		# If it exists but is not a DWORD, delete it.
 		if ($propertyExists -and -not $isDWord) {
-			Write-Host "[$(Get-Date)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
+			Write-Host "[$(Get-Timestamp)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
 			Remove-ItemProperty -Path $regPath -Name $regName -Force
 			$propertyExists = $false
 		}
@@ -242,7 +247,7 @@ while ($true) {
 			# Value is correct, do nothing silently.
 		}
 		else {
-			Write-Host "[$(Get-Date)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
+			Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
 			$oldValue = if ($propertyExists) { $currentVal } else { "N/A" }
 			
 			# Create or Set as DWORD.
@@ -255,7 +260,7 @@ while ($true) {
 			$actionTaken = "Updated from $oldValue to $targetValue"
 			
 			# Log success.
-			$logEntry = "$(Get-Date) - Action: $actionTaken"
+			$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
 			Write-Log -Message $logEntry
 			Write-Host "Log written: $logEntry" -ForegroundColor Gray
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
@@ -264,11 +269,11 @@ while ($true) {
 		}
 	}
 	catch {
-		$errorMsg = "[$(Get-Date)] CRITICAL ERROR: $($_.Exception.Message)"
+		$errorMsg = "[$(Get-Timestamp)] CRITICAL ERROR: $($_.Exception.Message)"
 		
 		# Try to write error log.
 		try {
-			Write-Log -Message "$(Get-Date): $errorMsg"
+			Write-Log -Message "$(Get-Timestamp): $errorMsg"
 			Write-Host "Error log written: $errorMsg" -ForegroundColor Red
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 		}
