@@ -280,7 +280,7 @@ while ($true) {
 			else {
 				New-ItemProperty -Path $regPath -Name $regName -Value $targetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 			}
-			$actionTaken = "Updated from $oldValue to $targetValue"
+			$actionTaken = "'$regName': Updated from $oldValue to $targetValue"
 			
 			# Log success.
 			$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
@@ -300,7 +300,7 @@ while ($true) {
 			Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
 			New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 
-			$enhLogEntry = "$(Get-Timestamp) - Action: $regNameEnh updated from $enhOld to $enhTargetValue"
+			$enhLogEntry = "$(Get-Timestamp) - Action: '$regNameEnh': Updated from $enhOld to $enhTargetValue"
 			Write-Log -Message $enhLogEntry
 			Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan

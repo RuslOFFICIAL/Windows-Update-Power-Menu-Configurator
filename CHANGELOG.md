@@ -14,6 +14,7 @@ Each version's date is the date of its last commit.
 ### Changed
 - Updated `.gitignore`.
 - CRLF to LF in WUPMC files and log.
+- Logging texts.
 
 ### Removed
 - Unused variables from `WUPMC.ps1` and `WUPMC-Background.ps1`.
