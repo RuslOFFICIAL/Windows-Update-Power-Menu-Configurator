@@ -19,7 +19,9 @@ $isConfig = $false
 $version = "Unknown"
 $regPath = "HKLM:\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator"
 $regName = "ShutdownFlyoutOptions"
+$regNameEnh = "EnhancedShutdownEnabled"
 $targetValue = $null
+$enhTargetValue = $null
 $maxFileSize = 512000 # Bytes.
 
 # Configs.
@@ -67,6 +69,11 @@ if ($isConfig) {
 	if ($null -eq $targetValue) {
 		Write-Host "Warning: 'targetValue' not found in '$configFileName'. Defaulting to 5." -ForegroundColor Yellow
 		$targetValue = 5
+	}
+	
+	if ($null -eq $enhTargetValue) {
+		Write-Host "Warning: 'enhTargetValue' not found in '$configFileName'. Defaulting to 0." -ForegroundColor Yellow
+		$enhTargetValue = 0
 	}
 	
 	Write-Host
@@ -151,7 +158,7 @@ $errorOccurred = $false
 Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version $version" -ForegroundColor Green
 
 # Confirmation.
-$confirmation = Read-Host "Run this script? (Y/N)"
+$confirmation = Read-Host "Run this script? (y/N)"
 
 if ($confirmation -ne 'Y' -and $confirmation -ne 'y') {
 	Write-Host "`nOperation cancelled by user." -ForegroundColor Yellow
@@ -193,7 +200,7 @@ try {
 		Write-Host "[$(Get-Timestamp)] Value '$regName' is already '$targetValue' (DWORD). No changes needed." -ForegroundColor Cyan
 		$actionTaken = "No Change (Value is $targetValue)"
 	}
- else {
+	else {
 		Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
 		$oldValue = if ($propertyExists) { $currentVal } else { "N/A" }
 		
@@ -206,12 +213,32 @@ try {
 		}
 		$actionTaken = "Updated from $oldValue to $targetValue"
 	}
-
+	
 	# Log success.
 	$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
 	Write-Log -Message $logEntry
 	Write-Host "Log written: $logEntry" -ForegroundColor Gray
 	Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
+	Write-Host
+	
+	# EnhancedShutdownEnabled.
+	$enhKey = Get-Item -Path $regPath
+	$enhExists = $enhKey.Property -contains $regNameEnh
+	$enhOld = if ($enhExists) { $enhKey.GetValue($regNameEnh) } else { "N/A" }
+
+	if ($enhExists -and $enhKey.GetValueKind($regNameEnh) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $enhOld -eq $enhTargetValue) {
+		Write-Host "[$(Get-Timestamp)] '$regNameEnh' is already '$enhTargetValue' (DWORD). No changes needed." -ForegroundColor Cyan
+		$enhActionTaken = "No Change (Value is $enhTargetValue)"
+	}
+	else {
+		Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
+		New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+		$enhActionTaken = "Updated from $enhOld to $enhTargetValue"
+	}
+
+	$enhLogEntry = "$(Get-Timestamp) - Action: $regNameEnh $enhActionTaken"
+	Write-Log -Message $enhLogEntry
+	Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
 }
 catch {
 	$errorMsg = "[$(Get-Timestamp)] CRITICAL ERROR: $($_.Exception.Message)"
