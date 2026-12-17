@@ -9,6 +9,7 @@ Each version's date is the date of its last commit.
 ### Added
 - `CHANGELOG.md`, `SECURITY.md` and `.gitattributes`.
 - `Get-Timestamp` function to get UTC timestamp in 'YYYY.MM.DD HH:mm:ss' format.
+- Changing `EnhancedShutdownEnabled` to 0.
 
 ### Changed
 - Updated `.gitignore`.

@@ -23,7 +23,9 @@ $isConfig = $false
 $version = "Unknown"
 $regPath = "HKLM:\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator"
 $regName = "ShutdownFlyoutOptions"
+$regNameEnh = "EnhancedShutdownEnabled"
 $targetValue = $null
+$enhTargetValue = $null
 $maxFileSize = 512000 # Bytes.
 
 # Configs.
@@ -71,6 +73,11 @@ if ($isConfig) {
 	if ($null -eq $targetValue) {
 		Write-Host "Warning: 'targetValue' not found in '$configFileName'. Defaulting to 5." -ForegroundColor Yellow
 		$targetValue = 5
+	}
+	
+	if ($null -eq $enhTargetValue) {
+		Write-Host "Warning: 'enhTargetValue' not found in '$configFileName'. Defaulting to 0." -ForegroundColor Yellow
+		$enhTargetValue = 0
 	}
 	
 	Write-Host
@@ -281,6 +288,22 @@ while ($true) {
 			Write-Host "Log written: $logEntry" -ForegroundColor Gray
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 			
+			Write-Host
+		}
+		
+		# EnhancedShutdownEnabled.
+		$enhKey = Get-Item -Path $regPath
+		$enhExists = $enhKey.Property -contains $regNameEnh
+		$enhOld = if ($enhExists) { $enhKey.GetValue($regNameEnh) } else { "N/A" }
+
+		if (-not ($enhExists -and $enhKey.GetValueKind($regNameEnh) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $enhOld -eq $enhTargetValue)) {
+			Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
+			New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+
+			$enhLogEntry = "$(Get-Timestamp) - Action: $regNameEnh updated from $enhOld to $enhTargetValue"
+			Write-Log -Message $enhLogEntry
+			Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
+			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 			Write-Host
 		}
 	}
