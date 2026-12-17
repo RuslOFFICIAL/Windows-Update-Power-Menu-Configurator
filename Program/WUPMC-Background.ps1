@@ -109,9 +109,21 @@ function Get-Timestamp {
 function Write-Log {
 	param([string]$Message)
 	
+	$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+	
+	# Convert CRLF to LF and ensure a trailing newline.
+	if (Test-Path $logPath) {
+		$raw = [System.IO.File]::ReadAllText($logPath)
+		if ($raw.Contains("`r") -or ($raw.Length -gt 0 -and -not $raw.EndsWith("`n"))) {
+			$raw = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+			if ($raw.Length -gt 0 -and -not $raw.EndsWith("`n")) { $raw += "`n" }
+			[System.IO.File]::WriteAllText($logPath, $raw, $utf8NoBom)
+		}
+	}
+	
 	# Fast chunk-trimming log cleaner.
 	if ((Test-Path $logPath) -and ((Get-Item $logPath).Length -gt $maxFileSize)) {
-		$fileContent = Get-Content -Path $logPath
+		$fileContent = [System.IO.File]::ReadAllText($logPath).TrimEnd("`n").Split("`n")
 		while ($fileContent.Count -gt 1) {
 			$dropCount = [Math]::Max(1, [int]($fileContent.Count * 0.2))
 			if ($fileContent.Count -gt $dropCount) {
@@ -121,15 +133,19 @@ function Write-Log {
 				$fileContent = $null
 				break
 			}
-			$fileContent | Set-Content -Path $logPath
+			[System.IO.File]::WriteAllText($logPath, (($fileContent -join "`n") + "`n"), $utf8NoBom)
 			if ((Get-Item $logPath).Length -le $maxFileSize) { break }
 		}
 		if ((Test-Path $logPath) -and ((Get-Item $logPath).Length -gt $maxFileSize)) {
-			Set-Content -Path $logPath -Value $null
+			[System.IO.File]::WriteAllText($logPath, "", $utf8NoBom)
 		}
 	}
 
-	Add-Content -Path $logPath -Value $Message -ErrorAction SilentlyContinue
+	# Append with LF only.
+	try {
+		[System.IO.File]::AppendAllText($logPath, ($Message -replace "`r`n", "`n") + "`n", $utf8NoBom)
+	}
+	catch {}
 }
 
 # Initialize variables.
