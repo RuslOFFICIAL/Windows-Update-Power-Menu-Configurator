@@ -198,7 +198,7 @@ try {
 	# Check if value matches target.
 	if ($propertyExists -and $isDWord -and $currentVal -eq $targetValue) {
 		Write-Host "[$(Get-Timestamp)] Value '$regName' is already '$targetValue' (DWORD). No changes needed." -ForegroundColor Cyan
-		$actionTaken = "No Change (Value is $targetValue)"
+		$actionTaken = "'$regName': No Change (Value is $targetValue)"
 	}
 	else {
 		Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
@@ -211,7 +211,7 @@ try {
 		else {
 			New-ItemProperty -Path $regPath -Name $regName -Value $targetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 		}
-		$actionTaken = "Updated from $oldValue to $targetValue"
+		$actionTaken = "'$regName': Updated from $oldValue to $targetValue"
 	}
 	
 	# Log success.
@@ -228,15 +228,15 @@ try {
 
 	if ($enhExists -and $enhKey.GetValueKind($regNameEnh) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $enhOld -eq $enhTargetValue) {
 		Write-Host "[$(Get-Timestamp)] '$regNameEnh' is already '$enhTargetValue' (DWORD). No changes needed." -ForegroundColor Cyan
-		$enhActionTaken = "No Change (Value is $enhTargetValue)"
+		$enhActionTaken = "'$regNameEnh': No Change (Value is $enhTargetValue)"
 	}
 	else {
 		Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
 		New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-		$enhActionTaken = "Updated from $enhOld to $enhTargetValue"
+		$enhActionTaken = "'$regNameEnh': Updated from $enhOld to $enhTargetValue"
 	}
 
-	$enhLogEntry = "$(Get-Timestamp) - Action: $regNameEnh $enhActionTaken"
+	$enhLogEntry = "$(Get-Timestamp) - Action: $enhActionTaken"
 	Write-Log -Message $enhLogEntry
 	Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
 }
