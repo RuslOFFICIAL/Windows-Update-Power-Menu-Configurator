@@ -84,7 +84,7 @@ $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $isAdmin) {
 	Write-Host "CRITICAL ERROR: This file must be run as an Administrator!" -ForegroundColor Red
 	Write-Host "Please run the file as an Administrator." -ForegroundColor Yellow
-	pause; exit 1
+	Write-Host; pause; exit 1
 }
 
 # Close other running instances of WUPMC.
@@ -162,7 +162,7 @@ $confirmation = Read-Host "Run this script? (y/N)"
 
 if ($confirmation -ne 'Y' -and $confirmation -ne 'y') {
 	Write-Host "`nOperation cancelled by user." -ForegroundColor Yellow
-	pause; exit 0
+	Write-Host; pause; exit 0
 }
 
 # Main process.
@@ -265,10 +265,10 @@ catch {
 		}
 	}
 	$errorOccurred = $true
-	pause; exit 1
+	Write-Host; pause; exit 1
 }
 
 # Exit cleanly if no error.
 if (-not $errorOccurred) {
-	pause; exit 0
+	Write-Host; pause; exit 0
 }

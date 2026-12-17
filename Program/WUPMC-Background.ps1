@@ -88,7 +88,7 @@ $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $isAdmin) {
 	Write-Host "CRITICAL ERROR: This file must be run as an Administrator!" -ForegroundColor Red
 	Write-Host "Please run the file as an Administrator." -ForegroundColor Yellow
-	pause; exit 1
+	Write-Host; pause; exit 1
 }
 
 # Close other running instances of WUPMC.
@@ -232,7 +232,7 @@ if (-not $BackgroundMode) {
 			Start-Process -FilePath $currentAppPath -ArgumentList "-BackgroundMode" -WindowStyle Hidden
 		}
 		
-		exit 0
+		Write-Host; exit 0
 	}
 }
 

@@ -4,6 +4,11 @@ All notable changes to Windows-Update-Power-Menu-Configurator are listed here, n
 
 Each version's date is the date of its last commit.
 
+## [Unreleased]
+
+### Added
+- `Write-Host` before `pause; exit`.
+
 ## [9.7-7.7-0] - 2026-12-17
 
 ### Added
