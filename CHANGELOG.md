@@ -7,6 +7,7 @@ Each version's date is the date of its last commit.
 ## [Unreleased]
 
 ### Added
+- `CONTRIBUTORS.md`.
 - `Write-Host` before `pause; exit`.
 
 ## [9.7-7.7-0] - 2026-12-17
