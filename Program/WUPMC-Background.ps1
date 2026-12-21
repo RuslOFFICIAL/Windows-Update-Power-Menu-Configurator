@@ -14,8 +14,8 @@ $baseDir = if ($null -ne $ScriptRoot) { $ScriptRoot } else { if ($null -ne $PSSc
 # Configs.
 $configFileName = "Variables.conf"
 $pathsToCheck = @(
-	(Join-Path -Path $baseDir -ChildPath "..\Configs\$configFileName"),
-	(Join-Path -Path $env:ProgramData -ChildPath "R&C\WUPMC\$configFileName")
+	(Join-Path -Path $baseDir -ChildPath "..\Configs\${configFileName}"),
+	(Join-Path -Path $env:ProgramData -ChildPath "R&C\WUPMC\${configFileName}")
 )
 $configFile = $pathsToCheck | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
@@ -59,14 +59,14 @@ if ($configFile -and (Test-Path $configFile)) {
 	$isConfig = $true
 }
 else {
-	Write-Host "Warning: '$configFileName' not found in: $($pathsToCheck -join '; ')" -ForegroundColor Yellow
+	Write-Host "Warning: '${configFileName}' not found in: $($pathsToCheck -join '; ')" -ForegroundColor Yellow
 	Write-Host "Check if there is that file or download it from GitHub repository!" -ForegroundColor Yellow
 	Write-Host
 }
 
 # Defaults.
 if ($isConfig -and $version -eq "Unknown") {
-	Write-Host "Warning: 'Version' not found in '$configFileName'." -ForegroundColor Yellow
+	Write-Host "Warning: 'Version' not found in '${configFileName}'." -ForegroundColor Yellow
 }
 if ($null -eq $targetValue -or $targetValue -isnot [int] -or $targetValue -lt 0 -or $targetValue -gt 15) {
 	Write-Host "Warning: 'TargetValue' missing or invalid (0-15). Defaulting to 5." -ForegroundColor Yellow
@@ -142,7 +142,7 @@ function Write-Log {
 # Initialize variables.
 $actionTaken = "Unknown"
 
-Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version $version-Background" -ForegroundColor Green
+Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version ${version}-Background" -ForegroundColor Green
 Write-Host "Press 'Ctrl+C' to stop monitoring." -ForegroundColor Cyan
 Write-Host "Please wait..."
 
@@ -163,7 +163,7 @@ else {
 
 	if ($currentAppPath -like "*.ps1") {
 		$wantExec = "powershell.exe"
-		$wantArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+		$wantArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
 	} else {
 		$wantExec = $currentAppPath
 		$wantArgs = "-BackgroundMode"
@@ -177,15 +177,12 @@ else {
 }
 
 if ($registerNewTask) {
-	Write-Host "Registering '$taskName' into Task Scheduler under '$taskPath'..." -ForegroundColor Cyan
+	Write-Host "Registering '${taskName}' into Task Scheduler under '${taskPath}'..." -ForegroundColor Cyan
 	
 	# Action.
 	if ($currentAppPath -like "*.ps1") {
-		$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+		$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
 	} else {
-		$action = New-ScheduledTaskAction -Execute $currentAppPath -Argument "-BackgroundMode"
-	}
- else {
 		$action = New-ScheduledTaskAction -Execute $currentAppPath -Argument "-BackgroundMode"
 	}
 	
@@ -195,10 +192,10 @@ if ($registerNewTask) {
 	$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 0)
 	
 	Register-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-	Write-Host "Task '$taskName' under '$taskPath' successfully registered to run at startup!" -ForegroundColor Green
+	Write-Host "Task '${taskName}' under '${taskPath}' successfully registered to run at startup!" -ForegroundColor Green
 }
 else {
-	Write-Host "Task '$taskName' under '$taskPath' is already registered in Task Scheduler." -ForegroundColor Yellow
+	Write-Host "Task '${taskName}' under '${taskPath}' is already registered in Task Scheduler." -ForegroundColor Yellow
 }
 
 # Choice.
@@ -221,11 +218,11 @@ if (-not $BackgroundMode) {
 	if ($choice -eq '1') {
 		Write-Host "`nChecking for incorrect or missing value..."
 	}
- else {
+	else {
 		Write-Host "`nStarting background instance and closing..." -ForegroundColor Green
 		
 		if ($currentAppPath -like "*.ps1") {
-			Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+			Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
 		}
 		else {
 			Start-Process -FilePath $currentAppPath -ArgumentList "-BackgroundMode" -WindowStyle Hidden
@@ -260,7 +257,7 @@ while ($true) {
 		
 		# If it exists but is not a DWORD, delete it.
 		if ($propertyExists -and -not $isDWord) {
-			Write-Host "[$(Get-Timestamp)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
+			Write-Host "[$(Get-Timestamp)] '${regName}' exists as type '${valKind}' instead of DWORD. Deleting..." -ForegroundColor Yellow
 			Remove-ItemProperty -Path $regPath -Name $regName -Force
 			$propertyExists = $false
 		}
@@ -269,7 +266,7 @@ while ($true) {
 			# Value is correct, do nothing silently.
 		}
 		else {
-			Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
+			Write-Host "[$(Get-Timestamp)] Setting '${regName}' to '${targetValue}' as DWORD..." -ForegroundColor Yellow
 			$oldValue = if ($propertyExists) { $currentVal } else { "N/A" }
 			
 			# Create or Set as DWORD.
@@ -279,12 +276,12 @@ while ($true) {
 			else {
 				New-ItemProperty -Path $regPath -Name $regName -Value $targetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 			}
-			$actionTaken = "'$regName': Updated from $oldValue to $targetValue"
+			$actionTaken = "'${regName}': Updated from ${oldValue} to ${targetValue}"
 			
 			# Log success.
-			$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
+			$logEntry = "$(Get-Timestamp) - Action: ${actionTaken}"
 			Write-Log -Message $logEntry
-			Write-Host "Log written: $logEntry" -ForegroundColor Gray
+			Write-Host "Log written: ${logEntry}" -ForegroundColor Gray
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 			
 			Write-Host
@@ -296,12 +293,12 @@ while ($true) {
 		$enhOld = if ($enhExists) { $enhKey.GetValue($regNameEnh) } else { "N/A" }
 
 		if (-not ($enhExists -and $enhKey.GetValueKind($regNameEnh) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $enhOld -eq $enhTargetValue)) {
-			Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
+			Write-Host "[$(Get-Timestamp)] Setting '${regNameEnh}' to '${enhTargetValue}' as DWORD..." -ForegroundColor Yellow
 			New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 
-			$enhLogEntry = "$(Get-Timestamp) - Action: '$regNameEnh': Updated from $enhOld to $enhTargetValue"
+			$enhLogEntry = "$(Get-Timestamp) - Action: '${regNameEnh}': Updated from ${enhOld} to ${enhTargetValue}"
 			Write-Log -Message $enhLogEntry
-			Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
+			Write-Host "Log written: ${enhLogEntry}" -ForegroundColor Gray
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 			Write-Host
 		}
@@ -312,7 +309,7 @@ while ($true) {
 		# Try to write error log.
 		try {
 			Write-Log -Message $errorMsg
-			Write-Host "Error log written: $errorMsg" -ForegroundColor Red
+			Write-Host "Error log written: ${errorMsg}" -ForegroundColor Red
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 		}
 		catch {
@@ -322,7 +319,7 @@ while ($true) {
 				if (-not [System.Diagnostics.EventLog]::SourceExists("WUPMC_Error-Log")) {
 					New-EventLog -LogName Application -Source "WUPMC_Error-Log" -ErrorAction SilentlyContinue
 				}
-				Write-EventLog -LogName Application -Source "WUPMC_Error-Log" -EntryType Error -EventId 1000 -Message "Script Error: $errorMsg"
+				Write-EventLog -LogName Application -Source "WUPMC_Error-Log" -EntryType Error -EventId 1000 -Message "Script Error: ${errorMsg}"
 				Write-Host "Error written to Windows Event Viewer." -ForegroundColor Red
 				Write-Host "Event log is named: WUPMC_Error-Log"
 			}

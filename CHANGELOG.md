@@ -9,6 +9,7 @@ Each version's date is the date of its last commit.
 ### Added
 - `CONTRIBUTORS.md`.
 - `Write-Host` before `pause; exit`.
+- `{}` to `$` variables in `.PS1` files.
 
 ### Changed
 - `README.md`.

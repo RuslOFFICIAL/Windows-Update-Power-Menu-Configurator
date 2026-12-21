@@ -10,8 +10,8 @@ $baseDir = if ($null -ne $ScriptRoot) { $ScriptRoot } else { if ($null -ne $PSSc
 # Configs.
 $configFileName = "Variables.conf"
 $pathsToCheck = @(
-	(Join-Path -Path $baseDir -ChildPath "..\Configs\$configFileName"),
-	(Join-Path -Path $env:ProgramData -ChildPath "R&C\WUPMC\$configFileName")
+	(Join-Path -Path $baseDir -ChildPath "..\Configs\${configFileName}"),
+	(Join-Path -Path $env:ProgramData -ChildPath "R&C\WUPMC\${configFileName}")
 )
 $configFile = $pathsToCheck | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
@@ -55,14 +55,14 @@ if ($configFile -and (Test-Path $configFile)) {
 	$isConfig = $true
 }
 else {
-	Write-Host "Warning: '$configFileName' not found in: $($pathsToCheck -join '; ')" -ForegroundColor Yellow
+	Write-Host "Warning: '${configFileName}' not found in: $($pathsToCheck -join '; ')" -ForegroundColor Yellow
 	Write-Host "Check if there is that file or download it from GitHub repository!" -ForegroundColor Yellow
 	Write-Host
 }
 
 # Defaults.
 if ($isConfig -and $version -eq "Unknown") {
-	Write-Host "Warning: 'Version' not found in '$configFileName'." -ForegroundColor Yellow
+	Write-Host "Warning: 'Version' not found in '${configFileName}'." -ForegroundColor Yellow
 }
 if ($null -eq $targetValue -or $targetValue -isnot [int] -or $targetValue -lt 0 -or $targetValue -gt 15) {
 	Write-Host "Warning: 'TargetValue' missing or invalid (0-15). Defaulting to 5." -ForegroundColor Yellow
@@ -139,7 +139,7 @@ function Write-Log {
 $actionTaken = "Unknown"
 $errorOccurred = $false
 
-Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version $version" -ForegroundColor Green
+Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version ${version}" -ForegroundColor Green
 
 # Confirmation.
 $confirmation = Read-Host "Run this script? (y/N)"
@@ -163,7 +163,7 @@ Write-Host
 try {
 	# Ensure the Registry Path exists.
 	if (-not (Test-Path $regPath)) {
-		Write-Host "Creating registry path: $regPath" -ForegroundColor Yellow
+		Write-Host "Creating registry path: ${regPath}" -ForegroundColor Yellow
 		New-Item -Path $regPath -Force | Out-Null
 	}
 	
@@ -183,18 +183,18 @@ try {
 	
 	# If it exists but is not a DWORD, delete it.
 	if ($propertyExists -and -not $isDWord) {
-		Write-Host "[$(Get-Timestamp)] '$regName' exists as type '$valKind' instead of DWORD. Deleting..." -ForegroundColor Yellow
+		Write-Host "[$(Get-Timestamp)] '${regName}' exists as type '${valKind}' instead of DWORD. Deleting..." -ForegroundColor Yellow
 		Remove-ItemProperty -Path $regPath -Name $regName -Force
 		$propertyExists = $false
 	}
 
 	# Check if value matches target.
 	if ($propertyExists -and $isDWord -and $currentVal -eq $targetValue) {
-		Write-Host "[$(Get-Timestamp)] Value '$regName' is already '$targetValue' (DWORD). No changes needed." -ForegroundColor Cyan
-		$actionTaken = "'$regName': No Change (Value is $targetValue)"
+		Write-Host "[$(Get-Timestamp)] Value '${regName}' is already '${targetValue}' (DWORD). No changes needed." -ForegroundColor Cyan
+		$actionTaken = "'${regName}': No Change (Value is ${targetValue})"
 	}
 	else {
-		Write-Host "[$(Get-Timestamp)] Setting '$regName' to '$targetValue' as DWORD..." -ForegroundColor Yellow
+		Write-Host "[$(Get-Timestamp)] Setting '${regName}' to '${targetValue}' as DWORD..." -ForegroundColor Yellow
 		$oldValue = if ($propertyExists) { $currentVal } else { "N/A" }
 		
 		# Create or Set as DWORD.
@@ -204,13 +204,13 @@ try {
 		else {
 			New-ItemProperty -Path $regPath -Name $regName -Value $targetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
 		}
-		$actionTaken = "'$regName': Updated from $oldValue to $targetValue"
+		$actionTaken = "'${regName}': Updated from ${oldValue} to ${targetValue}"
 	}
 	
 	# Log success.
-	$logEntry = "$(Get-Timestamp) - Action: $actionTaken"
+	$logEntry = "$(Get-Timestamp) - Action: ${actionTaken}"
 	Write-Log -Message $logEntry
-	Write-Host "Log written: $logEntry" -ForegroundColor Gray
+	Write-Host "Log written: ${logEntry}" -ForegroundColor Gray
 	Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 	Write-Host
 	
@@ -220,18 +220,18 @@ try {
 	$enhOld = if ($enhExists) { $enhKey.GetValue($regNameEnh) } else { "N/A" }
 
 	if ($enhExists -and $enhKey.GetValueKind($regNameEnh) -eq [Microsoft.Win32.RegistryValueKind]::DWord -and $enhOld -eq $enhTargetValue) {
-		Write-Host "[$(Get-Timestamp)] '$regNameEnh' is already '$enhTargetValue' (DWORD). No changes needed." -ForegroundColor Cyan
-		$enhActionTaken = "'$regNameEnh': No Change (Value is $enhTargetValue)"
+		Write-Host "[$(Get-Timestamp)] '${regNameEnh}' is already '${enhTargetValue}' (DWORD). No changes needed." -ForegroundColor Cyan
+		$enhActionTaken = "'${regNameEnh}': No Change (Value is ${enhTargetValue})"
 	}
 	else {
-		Write-Host "[$(Get-Timestamp)] Setting '$regNameEnh' to '$enhTargetValue' as DWORD..." -ForegroundColor Yellow
+		Write-Host "[$(Get-Timestamp)] Setting '${regNameEnh}' to '${enhTargetValue}' as DWORD..." -ForegroundColor Yellow
 		New-ItemProperty -Path $regPath -Name $regNameEnh -Value $enhTargetValue -PropertyType DWord -Force -ErrorAction Stop | Out-Null
-		$enhActionTaken = "'$regNameEnh': Updated from $enhOld to $enhTargetValue"
+		$enhActionTaken = "'${regNameEnh}': Updated from ${enhOld} to ${enhTargetValue}"
 	}
 
-	$enhLogEntry = "$(Get-Timestamp) - Action: $enhActionTaken"
+	$enhLogEntry = "$(Get-Timestamp) - Action: ${enhActionTaken}"
 	Write-Log -Message $enhLogEntry
-	Write-Host "Log written: $enhLogEntry" -ForegroundColor Gray
+	Write-Host "Log written: ${enhLogEntry}" -ForegroundColor Gray
 }
 catch {
 	$errorMsg = "[$(Get-Timestamp)] CRITICAL ERROR: $($_.Exception.Message)"
@@ -239,7 +239,7 @@ catch {
 	# Try to write error log.
 	try {
 		Write-Log -Message $errorMsg
-		Write-Host "Error log written: $errorMsg" -ForegroundColor Red
+		Write-Host "Error log written: ${errorMsg}" -ForegroundColor Red
 		Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 	}
 	catch {
@@ -249,7 +249,7 @@ catch {
 			if (-not [System.Diagnostics.EventLog]::SourceExists("WUPMC_Error-Log")) {
 				New-EventLog -LogName Application -Source "WUPMC_Error-Log" -ErrorAction SilentlyContinue
 			}
-			Write-EventLog -LogName Application -Source "WUPMC_Error-Log" -EntryType Error -EventId 1000 -Message "Script Error: $errorMsg"
+			Write-EventLog -LogName Application -Source "WUPMC_Error-Log" -EntryType Error -EventId 1000 -Message "Script Error: ${errorMsg}"
 			Write-Host "Error written to Windows Event Viewer." -ForegroundColor Red
 			Write-Host "Event log is named: WUPMC_Error-Log"
 		}
