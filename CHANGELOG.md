@@ -4,6 +4,8 @@ All notable changes to **Windows-Update-Power-Menu-Configurator** are listed her
 
 Each version's date is the date of its last commit.
 
+## [Unreleased]
+
 ## [9.8-7.8-0] - 2026-12-21
 
 ### Added
