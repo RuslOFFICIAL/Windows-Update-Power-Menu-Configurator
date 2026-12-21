@@ -3,7 +3,8 @@ setlocal
 cd /d "%~dp0"
 
 REM Self-unblock.
-powershell -NoProfile -Command "$filePath = '%~f0'; if (Get-Item -LiteralPath $filePath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue) { Unblock-File -LiteralPath $filePath }"
+set "WUPMC_SELF=%~f0"
+powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_SELF -ErrorAction SilentlyContinue"
 
 REM Making shortcuts to folders.
 set "Setup=%~dp0"

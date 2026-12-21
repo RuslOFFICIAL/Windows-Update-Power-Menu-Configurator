@@ -16,6 +16,7 @@ $pathsToCheck = @(
 	(Join-Path -Path $baseDir -ChildPath "..\Configs\$configFileName")
 )
 $configFile = $pathsToCheck | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+$isConfig = $fals
 
 if ($configFile -and (Test-Path $configFile)) {
 	Get-Content -Path $configFile | ForEach-Object {
@@ -97,7 +98,7 @@ if (-not $file1Exists -and -not $file2Exists) {
 if (-not (Test-Path -Path $releasesDir -PathType Container)) {
 	try {
 		Write-Host "Releases folder not found at: $releasesDir. Creating it..." -ForegroundColor Yellow
-		New-Item -Path "$releasesDir" -ItemType Directory
+		New-Item -Path "$releasesDir" -ItemType Directory -ErrorAction Stop
 	}
 	catch {
 		Write-Error "Failed to create folder: $_"
@@ -119,12 +120,12 @@ Start-Sleep -Milliseconds 600
 $pathsToClean = @($programDir, $releasesDir)
 foreach ($dir in $pathsToClean) {
     if (Test-Path $dir) {
-        $oldFiles = Get-ChildItem -Path "$dir\$inputFileName1_*.exe"
+        $oldFiles = Get-ChildItem -Path "$dir\${inputFileName1}_*.exe"
         foreach ($file in $oldFiles) {
             Write-Host "Removing old EXE: '$($file.Name)' from '$dir'..."
             Remove-Item $file.FullName -Force
         }
-	$oldFiles = Get-ChildItem -Path "$dir\$inputFileName2_*.exe"
+	$oldFiles = Get-ChildItem -Path "$dir\${inputFileName2}_*.exe"
         foreach ($file in $oldFiles) {
             Write-Host "Removing old EXE: '$($file.Name)' from '$dir'..."
             Remove-Item $file.FullName -Force
@@ -153,6 +154,7 @@ Write-Host "`nCompiling '$inputFileName1' to EXE file..."
 Invoke-PS2EXE -inputFile $inputFile1 `
 	-outputFile $outputFile1 `
 	-EmbedFiles @{"`%ProgramData`%\R&C\WUPMC\$configFileName" = $configFile} `
+	-x64 `
 	-RequireAdmin `
 	-version "$ps2exeVersion" `
 	-verbose
@@ -162,6 +164,7 @@ Write-Host "`nCompiling '$inputFileName2' to EXE file..."
 Invoke-PS2EXE -inputFile $inputFile2 `
 	-outputFile $outputFile2 `
 	-EmbedFiles @{"`%ProgramData`%\R&C\WUPMC\$configFileName" = $configFile} `
+	-x64 `
 	-RequireAdmin `
 	-version "$ps2exeVersion" `
 	-verbose
@@ -180,8 +183,10 @@ if (Test-Path $outputFile2) {
 # Result.
 if ((Test-Path $outputFile1) -and (Test-Path $outputFile2)) {
 	Write-Host "`nSuccess! All EXEs created and published successfully." -ForegroundColor Green
+	pause; exit 0
 } else {
-	Write-Error "Compilation or copying failed for one or more files."
+	Write-Host "Compilation or copying failed for one or more files." -ForegroundColor Red
+	pause; exit 1
 }
 
 # End.

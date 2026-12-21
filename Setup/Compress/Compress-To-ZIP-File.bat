@@ -3,7 +3,8 @@ cd /d "%~dp0"
 setlocal enabledelayedexpansion
 
 REM Self-unblock.
-powershell -NoProfile -Command "$filePath = '%~f0'; if (Get-Item -LiteralPath $filePath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue) { Unblock-File -LiteralPath $filePath }"
+set "WUPMC_SELF=%~f0"
+powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_SELF -ErrorAction SilentlyContinue"
 
 REM Variables.
 set "VariablesFileName=Variables.conf"
@@ -20,6 +21,13 @@ goto CompressingProc
 
 REM Compressing process.
 :CompressingProc
+
+if not defined Version (
+	echo ERROR: Version is not set. Cannot name the ZIP file.
+	pause & exit /b 1
+)
+if exist "..\..\TempRelease" rmdir /s /q "..\..\TempRelease"
+
 REM Define paths relative to the script location.
 set "SourceDir=..\.."
 set "StagingDir=..\..\TempRelease"

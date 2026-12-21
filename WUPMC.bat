@@ -3,16 +3,20 @@ setlocal
 cd /d "%~dp0"
 
 REM Self-unblock.
-powershell -NoProfile -Command "$filePath = '%~f0'; if (Get-Item -LiteralPath $filePath -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue) { Unblock-File -LiteralPath $filePath }"
+set "WUPMC_SELF=%~f0"
+powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_SELF -ErrorAction SilentlyContinue"
 
 REM Main process.
+set "found="
 for %%f in ("%~dp0Program\WUPMC_*.exe") do (
+	set "found=1"
 	echo Processing file: "%%~nxf"...
-	
-	REM Use PowerShell to check for and remove the block.
-	powershell -NoProfile -Command "if (Get-Item -Path '%%f' -Stream 'Zone.Identifier' -ErrorAction SilentlyContinue) { Unblock-File -Path '%%f'; Write-Host 'File unblocked.' } else { Write-Host 'File not blocked.' }"
-	
-	REM Run the file.
+	set "WUPMC_TARGET=%%~ff"
+	powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_TARGET -ErrorAction SilentlyContinue"
 	echo. & echo Running "%%~nxf"...
-	start "" "%%f"
+	start "" "%%~ff"
+)
+if not defined found (
+	echo No EXE found in Program folder. Running the PowerShell version instead...
+	call "%~dp0Program\WUPMC_Launcher.bat"
 )

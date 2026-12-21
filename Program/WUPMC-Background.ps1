@@ -59,29 +59,24 @@ if ($configFile -and (Test-Path $configFile)) {
 	$isConfig = $true
 }
 else {
-	Write-Host "Warning: File not found at '$configFile'!" -ForegroundColor Yellow
+	Write-Host "Warning: '$configFileName' not found in: $($pathsToCheck -join '; ')" -ForegroundColor Yellow
 	Write-Host "Check if there is that file or download it from GitHub repository!" -ForegroundColor Yellow
 	Write-Host
 }
 
 # Defaults.
-if ($isConfig) {
-	if ($version -eq "Unknown") {
-		Write-Host "Warning: 'version' not found at '$configFileName'. Using default version string." -ForegroundColor Yellow
-	}
-	
-	if ($null -eq $targetValue) {
-		Write-Host "Warning: 'targetValue' not found in '$configFileName'. Defaulting to 5." -ForegroundColor Yellow
-		$targetValue = 5
-	}
-	
-	if ($null -eq $enhTargetValue) {
-		Write-Host "Warning: 'enhTargetValue' not found in '$configFileName'. Defaulting to 0." -ForegroundColor Yellow
-		$enhTargetValue = 0
-	}
-	
-	Write-Host
+if ($isConfig -and $version -eq "Unknown") {
+	Write-Host "Warning: 'Version' not found in '$configFileName'." -ForegroundColor Yellow
 }
+if ($null -eq $targetValue -or $targetValue -isnot [int] -or $targetValue -lt 0 -or $targetValue -gt 15) {
+	Write-Host "Warning: 'TargetValue' missing or invalid (0-15). Defaulting to 5." -ForegroundColor Yellow
+	$targetValue = 5
+}
+if ($null -eq $enhTargetValue -or $enhTargetValue -isnot [int] -or $enhTargetValue -lt 0) {
+	Write-Host "Warning: 'enhTargetValue' missing or invalid. Defaulting to 0." -ForegroundColor Yellow
+	$enhTargetValue = 0
+}
+Write-Host
 
 # Admin check.
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -91,20 +86,12 @@ if (-not $isAdmin) {
 	Write-Host; pause; exit 1
 }
 
-# Close other running instances of WUPMC.
-Write-Host "Stopping any running WUPMC processes..." -ForegroundColor Yellow
-$currentPID = $PID
-Get-Process | Where-Object { 
-	($_.Name -like "WUPMC*" -or $_.Name -like "WUPMC-Background*") -and $_.Id -ne $currentPID 
-} | ForEach-Object {
-	Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
-}
-
 # Log file location.
 $basePath = Join-Path $env:ProgramData "R&C\WUPMC"
 if (-not (Test-Path $basePath)) {
 	New-Item -Path $basePath -ItemType Directory -Force | Out-Null
 }
+& icacls.exe "$basePath" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
 
 $logPath = Join-Path -Path $basePath -ChildPath "WUPMC.log"
 
@@ -149,10 +136,7 @@ function Write-Log {
 	}
 
 	# Append with LF only.
-	try {
-		[System.IO.File]::AppendAllText($logPath, ($Message -replace "`r`n", "`n") + "`n", $utf8NoBom)
-	}
-	catch {}
+	[System.IO.File]::AppendAllText($logPath, ($Message -replace "`r`n", "`n") + "`n", $utf8NoBom)
 }
 
 # Initialize variables.
@@ -174,15 +158,19 @@ if (-not $taskExists) {
 }
 else {
 	$taskDetails = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
-	$currentExecutePath = $taskDetails.Actions.Execute
+	$existingAction = $taskDetails.Actions | Select-Object -First 1
 	$currentUserId = $taskDetails.Principal.UserId
 
-	$normalizedExisting = [System.IO.Path]::GetFullPath($currentExecutePath)
-	$normalizedCurrent = [System.IO.Path]::GetFullPath($currentAppPath)
+	if ($currentAppPath -like "*.ps1") {
+		$wantExec = "powershell.exe"
+		$wantArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+	} else {
+		$wantExec = $currentAppPath
+		$wantArgs = "-BackgroundMode"
+	}
+	$isSystemAccount = ($currentUserId -eq "S-1-5-18" -or $currentUserId -eq "NT AUTHORITY\SYSTEM" -or $currentUserId -eq "SYSTEM")
 
-	$isSystemAccount = ($currentUserId -eq "S-1-5-18" -or $currentUserId -eq "NT AUTHORITY\SYSTEM" -or $currentUserId -like "*SYSTEM*")
-
-	if ($normalizedExisting -ne $normalizedCurrent -or -not $isSystemAccount) {
+	if ($existingAction.Execute.Trim('"') -ne $wantExec -or $existingAction.Arguments -ne $wantArgs -or -not $isSystemAccount) {
 		Write-Host "Task parameters outdated or path changed. Updating configuration..." -ForegroundColor Yellow
 		$registerNewTask = $true
 	}
@@ -193,7 +181,9 @@ if ($registerNewTask) {
 	
 	# Action.
 	if ($currentAppPath -like "*.ps1") {
-		$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+		$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
+	} else {
+		$action = New-ScheduledTaskAction -Execute $currentAppPath -Argument "-BackgroundMode"
 	}
  else {
 		$action = New-ScheduledTaskAction -Execute $currentAppPath -Argument "-BackgroundMode"
@@ -216,7 +206,16 @@ if (-not $BackgroundMode) {
 	Write-Host "`nChoose an option for this window session:" -ForegroundColor Cyan
 	Write-Host "[1] Continue running this window."
 	Write-Host "[2] Run on background."
-	$choice = Read-Host "Enter the choice (1 or 2)"
+	do { $choice = Read-Host "Enter the choice (1 or 2)" } while ($choice -notin @('1','2'))
+	
+	# Close other running instances of WUPMC.
+	Write-Host "`nStopping any running WUPMC processes..." -ForegroundColor Yellow
+	Get-CimInstance Win32_Process | Where-Object {
+		$_.ProcessId -ne $PID -and (
+			$_.Name -like "WUPMC*" -or
+			($_.Name -like "powershell*" -and $_.CommandLine -match 'WUPMC(-Background)?\.ps1')
+		)
+	} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 	
 	# Option 2.
 	if ($choice -eq '1') {
@@ -226,7 +225,7 @@ if (-not $BackgroundMode) {
 		Write-Host "`nStarting background instance and closing..." -ForegroundColor Green
 		
 		if ($currentAppPath -like "*.ps1") {
-			Start-Process powershell.exe -ArgumentList "-WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode" -WindowStyle Hidden
+			Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$currentAppPath`" -BackgroundMode"
 		}
 		else {
 			Start-Process -FilePath $currentAppPath -ArgumentList "-BackgroundMode" -WindowStyle Hidden
@@ -312,7 +311,7 @@ while ($true) {
 		
 		# Try to write error log.
 		try {
-			Write-Log -Message "$(Get-Timestamp): $errorMsg"
+			Write-Log -Message $errorMsg
 			Write-Host "Error log written: $errorMsg" -ForegroundColor Red
 			Write-Host "Log file is at: " -NoNewLine -ForegroundColor Gray; Write-Host $logPath -ForegroundColor Cyan
 		}
