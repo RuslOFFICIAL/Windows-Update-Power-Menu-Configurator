@@ -31,8 +31,9 @@ Open an issue describing the problem you want to solve, your proposed solution, 
 
 1. Fork the repository and clone your fork:
 ```bash
-	git clone https://github.com/RuslOFFICIAL/Windows-Update-Power-Menu-Configurator.git
+	git clone https://github.com/<your_username>/Windows-Update-Power-Menu-Configurator.git
 	cd Windows-Update-Power-Menu-Configurator
+	git remote add upstream https://github.com/RuslOFFICIAL/Windows-Update-Power-Menu-Configurator.git
 ```
 2. Create a branch:
 ```bash
