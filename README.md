@@ -1,6 +1,7 @@
 # Windows-Update-Power-Menu Configurator (WUPMC)
 
-Small utility to adjust Windows power-menu update flyout behavior on Windows 10 and 11. It only modifies registry values related to the power menu—it does not disable or remove Windows Update.
+Small utility to adjust Windows power-menu update flyout behavior on Windows 10 and 11.
+It only modifies registry values related to the power menu—it does not disable or remove Windows Update.
 
 ## Releases
 
@@ -29,7 +30,7 @@ Small utility to adjust Windows power-menu update flyout behavior on Windows 10 
 
 ### `TargetValue` reference
 
-| Decimal | Hex | Binary (`B1 B2 B3 B4`, MSB → LSB) |
+| Decimal | Hex | Binary (`B1 B2 B3 B4`) |
 | :---: | :---: | :---: |
 | 0 | 0 | 0000 |
 | 1 | 1 | 0001 |
