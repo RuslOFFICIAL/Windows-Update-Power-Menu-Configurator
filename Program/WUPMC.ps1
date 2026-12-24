@@ -22,7 +22,7 @@ $regName = "ShutdownFlyoutOptions"
 $regNameEnh = "EnhancedShutdownEnabled"
 $targetValue = $null
 $enhTargetValue = $null
-$maxFileSize = 512000 # Bytes.
+$maxFileSize = 512000	# Bytes.
 
 # Configs.
 if ($configFile -and (Test-Path $configFile)) {
