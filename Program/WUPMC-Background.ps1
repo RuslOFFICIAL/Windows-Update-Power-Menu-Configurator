@@ -142,7 +142,7 @@ function Write-Log {
 # Initialize variables.
 $actionTaken = "Unknown"
 
-Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version ${version}-Background" -ForegroundColor Green
+Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) v${version}-Background" -ForegroundColor Green
 Write-Host "Press 'Ctrl+C' to stop monitoring." -ForegroundColor Cyan
 Write-Host "Please wait..."
 

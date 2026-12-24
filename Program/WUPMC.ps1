@@ -139,7 +139,7 @@ function Write-Log {
 $actionTaken = "Unknown"
 $errorOccurred = $false
 
-Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) Version ${version}" -ForegroundColor Green
+Write-Host "`nWindows-Update-Power-Menu-Configurator (WUPMC) v${version}" -ForegroundColor Green
 
 # Confirmation.
 $confirmation = Read-Host "Run this script? (y/N)"

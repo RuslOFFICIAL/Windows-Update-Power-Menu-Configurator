@@ -6,6 +6,9 @@ Each version's date is the date of its last commit.
 
 ## [Unreleased]
 
+### Added
+- `v` before version.
+
 ### Changed
 - Code comments.
 
