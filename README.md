@@ -54,3 +54,10 @@ It only modifies registry values related to the power menu—it does not disable
 - `B2`: Shutdown
 - `B3`: Update and Restart
 - `B4`: Restart
+
+## More
+
+- [Changelog](CHANGELOG.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [License](LICENSE.md). By contributing, you agree that your contributions will be licensed under the project's [license](LICENSE.md).

@@ -11,6 +11,7 @@ Each version's date is the date of its last commit.
 
 ### Changed
 - Code comments.
+- `[]` names in `.md` files.
 
 ## [9.8-7.8-0] - 2026-12-21
 
