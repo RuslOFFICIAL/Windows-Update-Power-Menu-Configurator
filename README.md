@@ -11,16 +11,15 @@ It only modifies registry values related to the power menu—it does not disable
 
 ## Versioning
 
-- `Program` changes track `N1` and `N2`.
-- `Setup` (packaging, installers, launchers) changes track `N3` and `N4`.
+WUPMC uses [Semantic Versioning](https://semver.org/) with a single version for both `Program` and `Setup` (packaging, installers, launchers).
 
-### Version format (`N1.N2-N3.N4-N5`)
+### Version format (`vMAJOR.MINOR.PATCH`)
 
-- `N1`: Major/noticeable change in `Program` (resets `N2`, `N5`).
-- `N2`: Minor/code-level change in `Program` (resets `N5`).
-- `N3`: Major/noticeable change in `Setup` (resets `N4`, `N5`).
-- `N4`: Minor/code-level change in `Setup` (resets `N5`).
-- `N5`: Trivial/patch change such as docs, typos, or formatting.
+- `MAJOR`: Breaking change, such as an incompatible change to `Variables.conf`, file locations or launch behavior (resets `MINOR` and `PATCH`).
+- `MINOR`: New backward-compatible feature or noticeable improvement (resets `PATCH`).
+- `PATCH`: Bug fix, docs, typos, formatting or other small change.
+
+Versions up to `9.8-7.8-0` used the earlier `N1.N2-N3.N4-N5` format. `v10.0.0` is the first release in the new format.
 
 ## `Variables.conf`
 

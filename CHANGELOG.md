@@ -8,10 +8,13 @@ Each version's date is the date of its last commit.
 
 ## [Unreleased]
 
+## [10.0.0] - 2026-12-26
+
 ### Added
 - `v` before version.
 
 ### Changed
+- Versioning format from `N1.N2-N3.N4-N5` to `MAJOR.MINOR.PATCH`.
 - Code comments.
 - `[]` names in `.md` files.
 
