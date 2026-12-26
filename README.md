@@ -11,7 +11,7 @@ It only modifies registry values related to the power menu—it does not disable
 
 ## Versioning
 
-WUPMC uses [Semantic Versioning](https://semver.org/) with a single version for both `Program` and `Setup` (packaging, installers, launchers).
+WUPMC uses [Semantic Versioning](https://semver.org/) with a single version for `Program`.
 
 ### Version format (`vMAJOR.MINOR.PATCH`)
 
