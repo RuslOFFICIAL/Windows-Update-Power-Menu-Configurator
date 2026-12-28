@@ -1,9 +1,3 @@
-# Self-unblock.
-$currentAppPath = if ($PSCommandPath) { $PSCommandPath } else { ([Environment]::GetCommandLineArgs()[0]) }
-if ($currentAppPath -and (Test-Path $currentAppPath)) {
-	Unblock-File -Path $currentAppPath -ErrorAction SilentlyContinue
-}
-
 # Configuration.
 $baseDir = if ($null -ne $ScriptRoot) { $ScriptRoot } else { if ($null -ne $PSScriptRoot) { $PSScriptRoot } else { [System.AppDomain]::CurrentDomain.BaseDirectory } }
 
@@ -40,7 +34,7 @@ if ($configFile -and (Test-Path $configFile)) {
 				try { $value = [convert]::ToInt32($value, 10) } catch {}
 			}
 			
-			Set-Variable -Name $key -Value $value -Scope Local
+			if ($key -eq 'Version' -and "$value" -match '^[\w.-]+$') { $version = $value }
 		}
 	}
 	$isConfig = $true
@@ -108,7 +102,7 @@ if (-not (Test-Path -Path $releasesDir -PathType Container)) {
 # Stop running WUPMC processes.
 Write-Host "Stopping any running WUPMC processes..." -ForegroundColor Yellow
 Get-Process | Where-Object { 
-	$_.Name -like "${inputFileName1}*" -or $_.Name -like "${inputFileName2}*" 
+	$_.Name -match '^WUPMC(-Background)?_[\w.-]+$'
 } | ForEach-Object {
 	Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
 	$_ | Wait-Process -Timeout 3 -ErrorAction SilentlyContinue
@@ -141,7 +135,9 @@ Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 
 # Import module and install if missing.
 if (-not (Get-Module -ListAvailable -Name ps2exe)) {
-	Write-Host "'ps2exe' module not found. Installing..."
+	$answer = Read-Host "'ps2exe' is not installed. Install it from the PowerShell Gallery? (y/N)"
+	if ($answer -ne 'y') { Write-Host "Build cancelled."; pause; exit 1 }
+
 	$ProgressPreference = 'SilentlyContinue'
 	Install-Module -Name ps2exe -Scope CurrentUser -Force
 	$ProgressPreference = 'Continue'

@@ -2,11 +2,8 @@ param(
 	[switch]$BackgroundMode
 )
 
-# Self-unblock.
 $currentAppPath = if ($PSCommandPath) { $PSCommandPath } else { ([Environment]::GetCommandLineArgs()[0]) }
-if ($currentAppPath -and (Test-Path $currentAppPath)) {
-	Unblock-File -Path $currentAppPath -ErrorAction SilentlyContinue
-}
+if (-not $currentAppPath) { throw "Cannot find this program's own path." }
 
 # Configuration.
 $baseDir = if ($null -ne $ScriptRoot) { $ScriptRoot } else { if ($null -ne $PSScriptRoot) { $PSScriptRoot } else { [System.AppDomain]::CurrentDomain.BaseDirectory } }
@@ -53,7 +50,12 @@ if ($configFile -and (Test-Path $configFile)) {
 				try { $value = [convert]::ToInt32($value, 10) } catch {}
 			}
 			
-			Set-Variable -Name $key -Value $value -Scope Local
+			switch ($key) {
+				'Version' { $version = $value }
+				'TargetValue' { $targetValue = $value }
+				'enhTargetValue' { $enhTargetValue = $value }
+				default { Write-Host "Warning: ignoring unknown setting '$key'." -ForegroundColor Yellow }
+			}
 		}
 	}
 	$isConfig = $true
@@ -72,7 +74,7 @@ if ($null -eq $targetValue -or $targetValue -isnot [int] -or $targetValue -lt 0 
 	Write-Host "Warning: 'TargetValue' missing or invalid (0-15). Defaulting to 5." -ForegroundColor Yellow
 	$targetValue = 5
 }
-if ($null -eq $enhTargetValue -or $enhTargetValue -isnot [int] -or $enhTargetValue -lt 0) {
+if ($null -eq $enhTargetValue -or $enhTargetValue -isnot [int] -or $enhTargetValue -lt 0 -or $enhTargetValue -gt 1) {
 	Write-Host "Warning: 'enhTargetValue' missing or invalid. Defaulting to 0." -ForegroundColor Yellow
 	$enhTargetValue = 0
 }
@@ -91,6 +93,13 @@ $basePath = Join-Path $env:ProgramData "R&C\WUPMC"
 if (-not (Test-Path $basePath)) {
 	New-Item -Path $basePath -ItemType Directory -Force | Out-Null
 }
+
+if ((Get-Item -LiteralPath $basePath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+	Write-Host "CRITICAL ERROR: '$basePath' is a link. Delete it and run again." -ForegroundColor Red
+	Write-Host; pause; exit 1
+}
+& icacls.exe "$basePath" /setowner "*S-1-5-32-544" /T /L /Q | Out-Null
+& icacls.exe "$basePath" /reset /T /L /Q | Out-Null
 & icacls.exe "$basePath" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
 
 $logPath = Join-Path -Path $basePath -ChildPath "WUPMC.log"
@@ -149,87 +158,78 @@ Write-Host "Please wait..."
 # Task scheduler.
 $taskPath = "\R&C\"
 $taskName = "WUPMC-Background"
-$taskExists = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
-$registerNewTask = $false
 
-Write-Host
-if (-not $taskExists) {
-	$registerNewTask = $true
-}
-else {
-	$taskDetails = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
-	$existingAction = $taskDetails.Actions | Select-Object -First 1
-	$currentUserId = $taskDetails.Principal.UserId
+# Only administrators can write here, so nobody else can swap what SYSTEM runs.
+$installDir = Join-Path $env:ProgramFiles "R&C\WUPMC"
+$installedApp = Join-Path $installDir ("Program\" + (Split-Path $currentAppPath -Leaf))
 
-	if ($currentAppPath -like "*.ps1") {
-		$wantExec = "powershell.exe"
-		$wantArgs = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
-	} else {
-		$wantExec = $currentAppPath
-		$wantArgs = "-BackgroundMode"
-	}
-	$isSystemAccount = ($currentUserId -eq "S-1-5-18" -or $currentUserId -eq "NT AUTHORITY\SYSTEM" -or $currentUserId -eq "SYSTEM")
-
-	if ($existingAction.Execute.Trim('"') -ne $wantExec -or $existingAction.Arguments -ne $wantArgs -or -not $isSystemAccount) {
-		Write-Host "Task parameters outdated or path changed. Updating configuration..." -ForegroundColor Yellow
-		$registerNewTask = $true
-	}
-}
-
-if ($registerNewTask) {
-	Write-Host "Registering '${taskName}' into Task Scheduler under '${taskPath}'..." -ForegroundColor Cyan
-	
-	# Action.
-	if ($currentAppPath -like "*.ps1") {
-		$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
-	} else {
-		$action = New-ScheduledTaskAction -Execute $currentAppPath -Argument "-BackgroundMode"
-	}
-	
-	# Trigger to run at system startup with highest privileges
-	$trigger = New-ScheduledTaskTrigger -AtStartup
-	$principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-	$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 0)
-	
-	Register-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-	Write-Host "Task '${taskName}' under '${taskPath}' successfully registered to run at startup!" -ForegroundColor Green
-}
-else {
-	Write-Host "Task '${taskName}' under '${taskPath}' is already registered in Task Scheduler." -ForegroundColor Yellow
-}
-
-# Choice.
-if (-not $BackgroundMode) {
-	Write-Host "`nChoose an option for this window session:" -ForegroundColor Cyan
-	Write-Host "[1] Continue running this window."
-	Write-Host "[2] Run on background."
-	do { $choice = Read-Host "Enter the choice (1 or 2)" } while ($choice -notin @('1','2'))
-	
-	# Close other running instances of WUPMC.
-	Write-Host "`nStopping any running WUPMC processes..." -ForegroundColor Yellow
+function Stop-OtherInstances {
+	Stop-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
 	Get-CimInstance Win32_Process | Where-Object {
 		$_.ProcessId -ne $PID -and (
-			$_.Name -like "WUPMC*" -or
-			($_.Name -like "powershell*" -and $_.CommandLine -match 'WUPMC(-Background)?\.ps1')
+			$_.Name -match '^WUPMC(-Background)?(_[\w.-]+)?\.exe$' -or
+			($_.Name -like "powershell*" -and $_.CommandLine -match '-File\s+"?[^"]*\\WUPMC(-Background)?\.ps1')
 		)
-	} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-	
-	# Option 2.
-	if ($choice -eq '1') {
-		Write-Host "`nChecking for incorrect or missing value..."
+	} | ForEach-Object {
+		Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+		Wait-Process -Id $_.ProcessId -Timeout 5 -ErrorAction SilentlyContinue
 	}
-	else {
-		Write-Host "`nStarting background instance and closing..." -ForegroundColor Green
-		
-		if ($currentAppPath -like "*.ps1") {
-			Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"${currentAppPath}`" -BackgroundMode"
+}
+
+if (-not $BackgroundMode) {
+	# A task made by an older version may run a file that any program can replace.
+	$oldTask = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue
+	if ($oldTask) {
+		$oldAction = $oldTask.Actions | Select-Object -First 1
+		if ("$($oldAction.Execute) $($oldAction.Arguments)" -notlike "*$installDir\*") {
+			Stop-OtherInstances
+			Unregister-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Confirm:$false -ErrorAction Stop
+			Write-Host "`nRemoved an unsafe startup task left by an older version. Choose 2 to reinstall it safely." -ForegroundColor Yellow
 		}
-		else {
-			Start-Process -FilePath $currentAppPath -ArgumentList "-BackgroundMode" -WindowStyle Hidden
-		}
-		
-		Write-Host; exit 0
 	}
+
+	Write-Host "`nChoose an option:" -ForegroundColor Cyan
+	Write-Host "[1] Monitor in this window only. Nothing is installed."
+	Write-Host "[2] Install: copy to '$installDir', run now and at every startup as SYSTEM."
+	Write-Host "[3] Uninstall: remove the startup task and the installed copy."
+	do { $choice = Read-Host "Enter the choice (1, 2 or 3)" } while ($choice -notin @('1','2','3'))
+
+	Write-Host "`nStopping any running WUPMC processes..." -ForegroundColor Yellow
+	Stop-OtherInstances
+
+	if ($choice -eq '3') {
+		if (Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction SilentlyContinue) {
+			Unregister-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Confirm:$false -ErrorAction Stop
+		}
+		if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop }
+		Write-Host "Uninstalled. The registry values stay as they are now." -ForegroundColor Green
+		exit 0
+	}
+
+	if ($choice -eq '2') {
+		if ($currentAppPath -ne $installedApp) {
+			if (Test-Path -LiteralPath $installDir) { Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction Stop }
+			New-Item -Path "$installDir\Program", "$installDir\Configs" -ItemType Directory -Force -ErrorAction Stop | Out-Null
+			Copy-Item -LiteralPath $currentAppPath -Destination $installedApp -ErrorAction Stop
+			if ($configFile) { Copy-Item -LiteralPath $configFile -Destination "$installDir\Configs\$configFileName" -ErrorAction Stop }
+		}
+
+		if ($installedApp -like "*.ps1") {
+			$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$installedApp`" -BackgroundMode"
+		} else {
+			$action = New-ScheduledTaskAction -Execute "`"$installedApp`"" -Argument "-BackgroundMode"
+		}
+		$trigger = New-ScheduledTaskTrigger -AtStartup
+		$principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+		$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 0)
+
+		Register-ScheduledTask -TaskName $taskName -TaskPath $taskPath -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force -ErrorAction Stop | Out-Null
+		Start-ScheduledTask -TaskName $taskName -TaskPath $taskPath -ErrorAction Stop
+		Write-Host "Installed and started. Run this again and choose 3 to remove it." -ForegroundColor Green
+		exit 0
+	}
+
+	Write-Host "`nChecking for incorrect or missing value..."
 }
 
 # Main process.
@@ -330,6 +330,6 @@ while ($true) {
 		Write-Host
 	}
 
-	# Pause on few seconds.
-	Start-Sleep -Seconds 5
+	# Check once a minute.
+	Start-Sleep -Seconds 60
 }

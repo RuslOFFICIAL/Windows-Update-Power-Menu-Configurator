@@ -1,9 +1,3 @@
-# Self-unblock.
-$currentAppPath = if ($PSCommandPath) { $PSCommandPath } else { ([Environment]::GetCommandLineArgs()[0]) }
-if ($currentAppPath -and (Test-Path $currentAppPath)) {
-	Unblock-File -Path $currentAppPath -ErrorAction SilentlyContinue
-}
-
 # Configuration.
 $baseDir = if ($null -ne $ScriptRoot) { $ScriptRoot } else { if ($null -ne $PSScriptRoot) { $PSScriptRoot } else { [System.AppDomain]::CurrentDomain.BaseDirectory } }
 
@@ -49,7 +43,12 @@ if ($configFile -and (Test-Path $configFile)) {
 				try { $value = [convert]::ToInt32($value, 10) } catch {}
 			}
 			
-			Set-Variable -Name $key -Value $value -Scope Local
+			switch ($key) {
+				'Version' { $version = $value }
+				'TargetValue' { $targetValue = $value }
+				'enhTargetValue' { $enhTargetValue = $value }
+				default { Write-Host "Warning: ignoring unknown setting '$key'." -ForegroundColor Yellow }
+			}
 		}
 	}
 	$isConfig = $true
@@ -68,7 +67,7 @@ if ($null -eq $targetValue -or $targetValue -isnot [int] -or $targetValue -lt 0 
 	Write-Host "Warning: 'TargetValue' missing or invalid (0-15). Defaulting to 5." -ForegroundColor Yellow
 	$targetValue = 5
 }
-if ($null -eq $enhTargetValue -or $enhTargetValue -isnot [int] -or $enhTargetValue -lt 0) {
+if ($null -eq $enhTargetValue -or $enhTargetValue -isnot [int] -or $enhTargetValue -lt 0 -or $enhTargetValue -gt 1) {
 	Write-Host "Warning: 'enhTargetValue' missing or invalid. Defaulting to 0." -ForegroundColor Yellow
 	$enhTargetValue = 0
 }
@@ -87,6 +86,13 @@ $basePath = Join-Path $env:ProgramData "R&C\WUPMC"
 if (-not (Test-Path $basePath)) {
 	New-Item -Path $basePath -ItemType Directory -Force | Out-Null
 }
+
+if ((Get-Item -LiteralPath $basePath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+	Write-Host "CRITICAL ERROR: '$basePath' is a link. Delete it and run again." -ForegroundColor Red
+	Write-Host; pause; exit 1
+}
+& icacls.exe "$basePath" /setowner "*S-1-5-32-544" /T /L /Q | Out-Null
+& icacls.exe "$basePath" /reset /T /L /Q | Out-Null
 & icacls.exe "$basePath" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
 
 $logPath = Join-Path -Path $basePath -ChildPath "WUPMC.log"
@@ -153,8 +159,8 @@ if ($confirmation -ne 'Y' -and $confirmation -ne 'y') {
 Write-Host "`nStopping any running WUPMC processes..." -ForegroundColor Yellow
 Get-CimInstance Win32_Process | Where-Object {
 	$_.ProcessId -ne $PID -and (
-		$_.Name -like "WUPMC*" -or
-		($_.Name -like "powershell*" -and $_.CommandLine -match 'WUPMC(-Background)?\.ps1')
+		$_.Name -match '^WUPMC(-Background)?(_[\w.-]+)?\.exe$' -or
+		($_.Name -like "powershell*" -and $_.CommandLine -match '-File\s+"?[^"]*\\WUPMC(-Background)?\.ps1')
 	)
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 

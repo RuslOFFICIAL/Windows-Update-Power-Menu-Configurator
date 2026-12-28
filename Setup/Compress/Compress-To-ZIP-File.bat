@@ -2,17 +2,13 @@
 cd /d "%~dp0"
 setlocal enabledelayedexpansion
 
-REM Self-unblock.
-set "WUPMC_SELF=%~f0"
-powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_SELF -ErrorAction SilentlyContinue"
-
 REM Variables.
 set "VariablesFileName=Variables.conf"
 set "VariablesFile=..\..\Configs\%VariablesFileName%"
 
 REM Configs.
 if exist "%VariablesFile%" (
-	for /f "usebackq eol=# tokens=1,2 delims==" %%A in ("%VariablesFile%") do set "%%A=%%~B"
+	for /f "usebackq eol=# tokens=1,2 delims==" %%A in ("%VariablesFile%") do if /i "%%A"=="Version" set "Version=%%~B"
 ) else (
 	echo Warning: File not found at '%VariablesFile%'! & echo Check if there is that file or download it from GitHub repository! & echo.
 )

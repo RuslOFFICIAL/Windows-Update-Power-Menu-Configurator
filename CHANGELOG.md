@@ -8,6 +8,28 @@ Each version's date is the date of its last commit.
 
 ## [Unreleased]
 
+## [11.0.0] - 2026-12-28
+
+### Added
+- Install and uninstall options in `WUPMC-Background`.
+
+### Changed
+- The startup task is only installed on request and runs from `C:\Program Files\R&C\WUPMC`.
+- Re-check interval from 5 to 60 seconds.
+- Only WUPMC's own processes are stopped.
+- Building asks before installing `ps2exe`.
+
+### Removed
+- Self-unblocking (`Unblock-File`).
+
+### Fixed
+- `WUPMC-Background.bat` started the manual version when no EXE was present.
+
+### Security
+- The SYSTEM task could run a user-writable file.
+- `Variables.conf` could override internal variables.
+- Take ownership of the `ProgramData` folder before use.
+
 ## [10.0.0] - 2026-12-26
 
 ### Added

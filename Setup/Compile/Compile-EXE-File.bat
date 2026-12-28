@@ -2,10 +2,6 @@
 setlocal
 cd /d "%~dp0"
 
-REM Self-unblock.
-set "WUPMC_SELF=%~f0"
-powershell -NoProfile -Command "Unblock-File -LiteralPath $env:WUPMC_SELF -ErrorAction SilentlyContinue"
-
 REM Making shortcuts to folders.
 set "Compile=%~dp0"
 

@@ -5,7 +5,7 @@ It only modifies registry values related to the power menu—it does not disable
 
 ## Releases
 
-- **Standalone `.EXE`**: Run **Manual** (one-shot apply) or **Background** (periodic re-apply) as Administrator.
+- **Standalone `.EXE`**: Run **Manual** (one-shot apply) or **Background** (re-apply every 60 seconds) as Administrator. Background asks before installing anything: the startup task runs a copy in `C:\Program Files\R&C\WUPMC`, and option 3 uninstalls it. After changing `Variables.conf`, choose option 2 again to update the installed copy (for the `.EXE`, rebuild it first).
 - **Source / `.ZIP` bundle**: Run `WUPMC.bat` or `WUPMC-Background.bat` from the repository root, or invoke the script/binary in `Program/`.
 - **Packaging**: Includes build scripts to compile `.ps1` to `.exe` and package release `.zip` archives.
 
