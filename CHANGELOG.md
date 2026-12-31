@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 Each version's date is the date of its last commit.
 
-## [Unreleased]
+## [11.0.1] - 2026-12-31
+
+### Fixed
+- Changed `&` to `&&` in batch where needed.
 
 ### Security
 - Restricted reading configuration files to only needed variables.

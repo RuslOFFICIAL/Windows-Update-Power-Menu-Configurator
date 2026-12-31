@@ -14,7 +14,7 @@ if exist "%VariablesFile%" (
 		if /i "!k!"=="Version" set "Version=!v!"
 	)
 ) else (
-	echo Warning: File not found at '%VariablesFile%'! & echo Check if there is that file or download it from GitHub repository! & echo.
+	echo Warning: File not found at '%VariablesFile%'! && echo Check if there is that file or download it from GitHub repository! && echo.
 )
 
 goto CompressingProc
@@ -64,5 +64,5 @@ goto End
 REM End.
 :End
 endlocal
-echo. & echo Done! & echo The release is ready inside the "Releases" folder.
+echo. && echo Done! && echo The release is ready inside the "Releases" folder.
 pause
